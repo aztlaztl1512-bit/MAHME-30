@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حقيبة القدرات (30) - أ/ عبدالعزيز الفيفي</title>
+    <style>
+        :root { 
+            --primary: #1a237e; --secondary: #37474f; --accent: #ffab00; 
+            --bg: #f4f7f6; --white: #ffffff; --correct: #2e7d32; --wrong: #c62828;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 20px; line-height: 1.7; color: #333; }
+        .quiz-card { background: var(--white); width: 100%; max-width: 950px; border-radius: 25px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border-top: 15px solid var(--primary); padding: 30px; position: relative; }
+        .header { text-align: center; border-bottom: 2px solid #eee; margin-bottom: 25px; padding-bottom: 15px; }
+        
+        /* شريط المعلومات العلوي */
+        .info-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; position: sticky; top: 10px; z-index: 1000; }
+        .student-badge { background: #e8eaf6; color: var(--primary); padding: 10px 20px; border-radius: 50px; font-weight: bold; border: 2px solid var(--primary); font-size: 1rem; }
+        
+        /* عداد الوقت مع النبض */
+        .timer-container { background: var(--secondary); color: white; padding: 10px 25px; border-radius: 50px; font-weight: bold; font-size: 1.1rem; transition: all 0.3s ease; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        .timer-pulse { background: var(--wrong) !important; animation: pulse-animation 0.6s infinite alternate; transform: scale(1.1); }
+        @keyframes pulse-animation { from { transform: scale(1.1); } to { transform: scale(1.25); } }
+        
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+        .option { padding: 18px; border: 2px solid #f0f0f0; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: bold; background: #fafafa; font-size: 1.1rem; text-align: center; }
+        .option:hover { border-color: var(--primary); background: #fdf7ff; transform: translateY(-2px); }
+        
+        .correct-opt { background: var(--correct) !important; color: white; border-color: var(--correct) !important; }
+        .wrong-opt { background: var(--wrong) !important; color: white; border-color: var(--wrong) !important; }
+        
+        /* التغذية الراجعة الموسعة */
+        .feedback-box { margin-top: 20px; padding: 25px; border-radius: 15px; background: #fffde7; border-right: 10px solid var(--accent); display: none; font-size: 1.1rem; }
+        .btn { background: var(--secondary); color: white; padding: 16px 45px; border: none; border-radius: 12px; cursor: pointer; font-size: 1.2rem; font-weight: bold; transition: 0.3s; }
+        
+        .result-table { width: 100%; border-collapse: collapse; margin-top: 25px; background: white; }
+        .result-table th { background: var(--primary); color: white; padding: 12px; }
+        .result-table td { border: 1px solid #ddd; padding: 12px; text-align: center; font-size: 0.95rem; }
+        
+        .hidden { display: none; }
+        .locked { text-align: center; color: red; padding: 50px; border: 5px solid red; border-radius: 20px; }
+    </style>
+</head>
+<body id="main-body">
+
+<div class="quiz-card" id="quiz-container">
+    <div class="header">
+        <h3 id="author-name">✨ أ / عبد العزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</h3>
+        <h2 id="quiz-title">اختبار التناظر اللفظي - النموذج (30) المطور</h2>
+    </div>
+
+    <div id="start-page" style="text-align: center;">
+        <p style="font-size: 1.2rem; margin-bottom: 20px;">⏱️ 45 ثانية لكل سؤال | 🔀 خلط عشوائي كامل | 💡 تحليل منطقي موسع لكل لوحة</p>
+        <input type="text" id="studentNameInput" placeholder="أدخل اسمك الثلاثي" style="width: 75%; padding: 15px; border-radius: 10px; border: 2px solid #ccc; text-align: center; font-size: 1.1rem; margin-bottom: 20px;">
+        <br><button class="btn" onclick="startQuizAction()">ابدأ الاختبار 🚀</button>
+    </div>
+
+    <div id="quiz-page" class="hidden">
+        <div class="info-bar">
+            <div id="current-student-display" class="student-badge"></div>
+            <div id="timer-box" class="timer-container">⏳ المتبقي: <span id="timer-val">45</span> ثانية</div>
+        </div>
+        
+        <div id="progress-text" style="font-weight: bold; color: var(--primary); margin-bottom: 10px;"></div>
+        <div id="question-display" style="font-size: 1.8rem; text-align: center; margin: 25px 0; font-weight: 800; color: var(--primary); background: #f9f9f9; padding: 25px; border-radius: 20px; border: 1px solid #eee;"></div>
+        <div id="options-container" class="options-grid"></div>
+        <div id="feedback-display" class="feedback-box"></div>
+        
+        <div style="text-align: center; margin-top: 30px;">
+            <button id="next-btn" class="btn hidden" onclick="loadNextQuestion()">السؤال التالي ⮕</button>
+        </div>
+    </div>
+
+    <div id="result-page" class="hidden">
+        <div style="text-align: center; padding: 30px; background: #e8eaf6; border-radius: 20px; border: 3px solid var(--primary); margin-bottom: 30px;">
+            <h1 id="score-display" style="color: var(--primary); margin:0; font-size: 3rem;"></h1>
+            <h2 id="final-student-name" style="color: var(--secondary); margin-top: 15px;"></h2>
+        </div>
+        <table class="result-table">
+            <thead>
+                <tr>
+                    <th>السؤال</th>
+                    <th>إجابتك</th>
+                    <th>الصحيحة</th>
+                    <th>التحليل المنطقي الموسع</th>
+                </tr>
+            </thead>
+            <tbody id="summary-body"></tbody>
+        </table>
+        <div style="text-align: center; margin-top: 40px;">
+            <p style="font-weight: bold; color: var(--primary);">✨ أ / عبد العزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</p>
+            <button class="btn" onclick="location.reload()">إعادة الاختبار 🔀</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function protect() {
+        const teacher = "عبد العزيز الفيفي";
+        setInterval(() => {
+            const auth = document.getElementById('author-name');
+            if (!auth || !auth.innerText.includes(teacher)) {
+                document.getElementById('main-body').innerHTML = '<div class="locked"><h1>⚠️ خرق حماية الملكية</h1></div>';
+            }
+        }, 2000);
+    })();
+
+    const questionsPool = [
+        { q: "مقود : سيارة", c: "دفتة : سفينة", a: ["دفتة : سفينة", "مكتب : موظف", "باب : مزلاج", "حصان : لجام"], r: "<b>الارتباط:</b> أداة التحكم بالمركبة؛ المقود يتحكم بالسيارة والدفة تتحكم بالسفينة." },
+        { q: "سيارة : مقود", c: "حصان : لجام", a: ["سفينة : مرساة", "عربة : حمار", "طائرة : جناح", "حصان : لجام"], r: "<b>الارتباط:</b> مركبة وأداة قيادتها؛ السيارة تُقاد بالمقود والحصان يُقاد باللجام." },
+        { q: "نعت : صفة", c: "جلوس : قعود", a: ["جلوس : قعود", "رجاء : تمني", "رحيل : وداع", "نوم : يقظة"], r: "<b>الارتباط:</b> علاقة ترادف؛ النعت هو الصفة والجلوس هو القعود." },
+        { q: "جسيم : هزيل", c: "نوم : يقظة", a: ["معلم : عليم", "سليم : صحيح", "متعافي : صحيح", "نوم : يقظة"], r: "<b>الارتباط:</b> علاقة تضاد؛ جسيم (ضخم) عكسها هزيل (ضعيف)، والنوم عكسه اليقظة." },
+        { q: "جسيم : نحيل", c: "نهم : قنوع", a: ["إجحاف : جور", "سليم : صحيح", "معلم : عليم", "نهم : قنوع"], r: "<b>الارتباط:</b> علاقة تضاد؛ جسيم عكسها نحيل، والنهم (الطماع) عكسه القنوع." },
+        { q: "شين : زين", c: "نهم : قنوع", a: ["ماء : نار", "وسامة : جسامة", "فصاحة : ملاحة", "نهم : قنوع"], r: "<b>الارتباط:</b> علاقة تضاد؛ الشين عكس الزين، والنهم عكس القنوع." },
+        { q: "كريم : بخيل", c: "فقير : غني", a: ["واسع : عميق", "طويل : ممتد", "فقير : غني", "نهم : قنوع"], r: "<b>الارتباط:</b> علاقة تضاد؛ الكريم عكسه البخيل، والفقير عكسه الغني." },
+        { q: "الدنيا : الآجلة", c: "الغيب : الشهادة", a: ["الموت : البعث", "الموت : الحشر", "البعث : القيامة", "الغيب : الشهادة"], r: "<b>الارتباط:</b> علاقة تضاد زمني/وجودي؛ الدنيا هي العاجلة وعكسها الآجلة، والغيب عكسه الشهادة." },
+        { q: "تمادي : تراجع", c: "تنائي : تقارب", a: ["تنائي : تقارب", "تواد : تصاحب", "تنازع : تخاصم", "الغيب : الشهادة"], r: "<b>الارتباط:</b> علاقة تضاد؛ التمادي عكسه التراجع، والتنائي (البعد) عكسه التقارب." },
+        { q: "تأخر : انتظار", c: "غنى : طغيان", a: ["ود : اعتراف", "غنى : طغيان", "صراحة : احترام", "تعاطف : صراحة"], r: "<b>الارتباط:</b> علاقة سبب ونتيجة؛ التأخر يسبب الانتظار، والغنى قد يسبب الطغيان." },
+        { q: "حطام : هشيم", c: "ذائع : شائع", a: ["ذائع : شائع", "جود : شجاعة", "صراحة : احترام", "تعاطف : صراحة"], r: "<b>الارتباط:</b> علاقة ترادف؛ الحطام هو الهشيم، والذائع هو الشائع." },
+        { q: "قديم : عتيق", c: "جديد : حديث", a: ["جديد : حديث", "جديد : قديم", "صراحة : احترام", "تعاطف : صراحة"], r: "<b>الارتباط:</b> علاقة ترادف؛ القديم هو العتيق، والجديد هو الحديث." },
+        { q: "الرجل : الطفل", c: "الحصان : المهر", a: ["الحصان : المهر", "الشبل : الأسد", "التمساح : الضب", "الإنسان : الظفر"], r: "<b>الارتباط:</b> علاقة الكبير وصغيره؛ الطفل صغير الرجل والمهر صغير الحصان." },
+        { q: "استغفار : سيئات", c: "ذكريات : نسيان", a: ["زهايمر : معلومات", "ماء : طهارة", "ذكريات : نسيان", "استحمام : منشفة"], r: "<b>الارتباط:</b> علاقة إزالة؛ الاستغفار يزيل السيئات، والنسيان يزيل الذكريات." },
+        { q: "سحاب : مطر", c: "أشجار : ظل", a: ["رياح : ضباب", "أشجار : ظل", "ماء : ترسب", "احتياج : أمان"], r: "<b>الارتباط:</b> علاقة مصدرية؛ السحاب يخرج منه المطر، والأشجار يخرج منها الظل." },
+        { q: "إصبع : قدم", c: "أنف : وجه", a: ["بعير : خف", "أنف : وجه", "نمر : حيوانات", "ماء : طعام"], r: "<b>الارتباط:</b> علاقة جزء من كل؛ الإصبع جزء من القدم والأنف جزء من الوجه." },
+        { q: "عربي : إنجليزي", c: "قمح : ذرة", a: ["ملح : بحر", "قمح : ذرة", "نمر : حيوانات", "ماء : طعام"], r: "<b>الارتباط:</b> علاقة فئة واحدة؛ العربي والإنجليزي لغات، والقمح والذرة حبوب." },
+        { q: "قمر : خسوف", c: "وردة : ذبول", a: ["ضياء : سطوع", "شمس : إحراق", "وردة : ذبول", "نجم : شهاب"], r: "<b>الارتباط:</b> عارض يصيب الشيء؛ الخسوف يصيب القمر والذبول يصيب الوردة." },
+        { q: "أنهار : مياه", c: "قصائد : أدب", a: ["معادن : ذهب", "قصائد : أدب", "كواكب : أرض", "جبال : هضاب"], r: "<b>الارتباط:</b> المحتوى والمجال؛ الأنهار تحوي مياه والقصائد جزء من الأدب." },
+        { q: "ماء : أنهار", c: "قصائد : أدب", a: ["قصائد : أدب", "كواكب : أرض", "جبال : هضاب", "ذهب : معادن"], r: "<b>الارتباط:</b> محتوى ومكان؛ الماء في الأنهار والقصائد في الأدب." },
+        { q: "عطاس : حمد", c: "ذنب : استغفار", a: ["ذنب : استغفار", "أكل : شبع", "مهندس : بناية", "فرح : سعيد"], r: "<b>الارتباط:</b> فعل وما يتبعه شرعاً/خلقاً؛ العطاس يتبعه حمد والذنب يتبعه استغفار." },
+        { q: "خطبة : حماس", c: "غضب : غيظ", a: ["طعام : شبع", "غضب : غيظ", "فكرة : أفكار", "فرح : سعيد"], r: "<b>الارتباط:</b> علاقة ترادف أو تلازم في الشدة؛ الخطبة تسبب الحماس والغيظ هو شدة الغضب." },
+        { q: "تنفس : رئة", c: "تذوق : لسان", a: ["تذوق : لسان", "بصيرة : عين", "نقود : شراء", "فرح : سعيد"], r: "<b>الارتباط:</b> وظيفة حيوية وعضوها؛ التنفس بالرئة والتذوق باللسان." },
+        { q: "الياسمين : الشذى", c: "الكادي : الأريج", a: ["الكادي : الأريج", "جوري : فل", "الزنبق : الخزامي", "السندس : النرجس"], r: "<b>الارتباط:</b> الشيء ورائحته الجميلة؛ الياسمين شذاه طيب والكادي أريجه فواح." },
+        { q: "حسن : حسناء", c: "حليم : حليمة", a: ["غلام : غليمة", "حليم : حليمة", "فقر : غناء", "رجل : امرأة"], r: "<b>الارتباط:</b> المذكر والمؤنث من الصفة؛ حسن للمذكر وحسناء للمؤنث، وحليم وحليمة كذلك." },
+        { q: "حذاء : قدم", c: "قبعة : رأس", a: ["سماعة : أذن", "قبعة : رأس", "نظارة : عين", "غطاء : إناء"], r: "<b>الارتباط:</b> إحاطة ووقاية؛ الحذاء للقدم والقبعة للرأس." },
+        { q: "قدم : حذاء", c: "رأس : طاقية", a: ["أذن : سماعة", "يد : ساعة", "رأس : طاقية", "غطاء : إناء"], r: "<b>الارتباط:</b> عضو وما يغطيه؛ القدم يغطيها الحذاء والرأس تغطيه الطاقية." },
+        { q: "ماء : صفاء", c: " شباب : نضارة", a: ["شباب : نضارة", "مواقع : تباعد", "تصنيع : تلوث", "نور : ضياء"], r: "<b>الارتباط:</b> الشيء وصفته الملازمة في حال كماله؛ الماء يتصف بالصفاء والشباب بالنضارة." },
+        { q: "ثوب : بدن", c: "تقوى : روح", a: ["علم : نور", "تقوى : روح", "إيمان : جنة", "خاتم : إصبع"], r: "<b>الارتباط:</b> علاقة ستر؛ الثوب يستر البدن والتقوى تستر الروح (لباس التقوى)." },
+        { q: "ديوان : قصائد", c: "أطلس : خرائط", a: ["معجم : عبارات", "كتاب : مقالات", "أطلس : خرائط", "مجلد : قصص"], r: "<b>الارتباط:</b> وعاء ومحتوياته المتشابهة؛ الديوان يجمع قصائد والأطلس يجمع خرائط." },
+        { q: "بياض : ثلج", c: "زوج : اثنان", a: ["زوج : اثنان", "بكاء : طفل", "ذكاء : إنسان", "سؤال : جواب"], r: "<b>الارتباط:</b> صفة ملازمة؛ الثلج أصله البياض والزوج أصله الرقم اثنان." },
+        { q: "سحر : فجر", c: "ضحى : ظهر", a: ["ضحى : ظهر", "شمس : غسق", "نجم : ليل", "سحور : فجر"], r: "<b>الارتباط:</b> تعاقب زمني؛ السحر يليه الفجر والضحى يليه الظهر." },
+        { q: "العراق : بغداد", c: "سوريا : dمشق", a: ["السعودية : الدرعية", "القاهرة : الإسكندرية", "سوريا : دمشق", "الرياض : مكة"], r: "<b>الارتباط:</b> دولة وعاصمتها؛ بغداد عاصمة العراق ودمشق عاصمة سوريا." },
+        { q: "بريد : رسالة", c: "رياح : غبار", a: ["رياح : غبار", "مدونة : مدون", "مرسل : مستقبل", "رحيل : وداع"], r: "<b>الارتباط:</b> علاقة حمل ونقل؛ البريد يحمل الرسالة والرياح تحمل الغبار." },
+        { q: "ريح : غبار", c: "بريد : رسالة", a: ["مرسل : مستقل", "مدونة : مدون", "بريد : رسالة", "سحاب : مطر"], r: "<b>الارتباط:</b> علاقة حمل؛ الريح تحمل الغبار والبريد يحمل الرسالة." },
+        { q: "سيف : حسام", c: "أسد : ضرغام", a: ["قلق : حزن", "فرد : مجتمع", "صحو : غائم", "أسد : ضرغام"], r: "<b>الارتباط:</b> ترادف؛ الحسام هو السيف والضرغام هو الأسد." },
+        { q: "ذهب : ذهاب", c: "جلس : جلوس", a: ["جلس : جلوس", "غفر : غفار", "عمل : عمال", "رجع : راجع"], r: "<b>الارتباط:</b> الفعل ومصدره؛ ذهاب مصدر ذهب وجلوس مصدر جلس." },
+        { q: "خط : نسخ", c: "أدب : شعر", a: ["قلم : كتاب", "تفاح : خوخ", "أدب : شعر", "نحو : إعراب"], r: "<b>الارتباط:</b> كل ونوع منه؛ النسخ نوع من الخط والشعر نوع من الأدب." },
+        { q: "صدق : حقيقة", c: "خوف : إحجام", a: ["خوف : إحجام", "نصر : غرور", "غنى : كرم", "فقر : كراهية"], r: "<b>الارتباط:</b> تلازم ونتيجة؛ الصدق يوصل للحقيقة والخوف يؤدي للإحجام (التراجع)." },
+        { q: "تفويض : توكيل", c: "طلب : سؤال", a: ["طلب : سؤال", "طويل : قصير", "غيرة : شك", "مكتب : أوراق"], r: "<b>الارتباط:</b> ترادف؛ التفويض هو التوكيل والطلب هو السؤال." },
+        { q: "نمر : ذئب", c: "حصان : جمل", a: ["حوت : تمساح", "فأر : سنجاب", "حصان : جمل", "فيل : ثور"], r: "<b>الارتباط:</b> فئة واحدة؛ النمر والذئب سباع جبلية، والحصان والجمل حيوانات ركوب." },
+        { q: "ربح : تجارة", c: "ثمر : زراعة", a: ["مال : صرافة", "ثمر : زراعة", "كتب : مكتبة", "فيل : ثور"], r: "<b>الارتباط:</b> نتيجة ومصدر؛ الربح من التجارة والثمر من الزراعة." },
+        { q: "مد : جزر", c: "كريم : بخيل", a: ["شمس : قمر", "كريم : بخيل", "روضة : تمهيدي", "ظهر : مغرب"], r: "<b>الارتباط:</b> تضاد وتعاقب؛ المد عكسه الجزر والكريم عكسه البخيل." },
+        { q: "أدلة : بصمات", c: "أجهزة : هاتف", a: ["أجهزة : هاتف", "شمعة : كبريت", "لصوص : محامي", "مد : جزر"], r: "<b>الارتباط:</b> كل ونوع منه (أو فرد من فئة)؛ البصمات نوع من الأدلة والهاتف نوع من الأجهزة. ✨ أ / عبد العزيز الفيفي 🎓" }
+    ];
+
+    let currentIdx = 0, score = 0, timer, timeLeft = 45, logs = [], activeQs = [], sName = "";
+
+    function shuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function startQuizAction() {
+        sName = document.getElementById('studentNameInput').value;
+        if (!sName.trim()) { alert("يرجى كتابة اسمك الثلاثي"); return; }
+        activeQs = shuffle([...questionsPool]);
+        document.getElementById('current-student-display').innerText = "بطلنا: " + sName;
+        document.getElementById('start-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timer);
+        timeLeft = 45;
+        const box = document.getElementById('timer-box');
+        const val = document.getElementById('timer-val');
+        box.classList.remove('timer-pulse');
+        val.innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--;
+            val.innerText = timeLeft;
+            if (timeLeft <= 5) box.classList.add('timer-pulse');
+            if (timeLeft <= 0) { clearInterval(timer); handleAns(null, null); }
+        }, 1000);
+    }
+
+    function loadQuestion() {
+        if (currentIdx >= activeQs.length) { endQuiz(); return; }
+        const q = activeQs[currentIdx];
+        document.getElementById('progress-text').innerText = `سؤال ${currentIdx + 1} من ${activeQs.length}`;
+        document.getElementById('question-display').innerText = q.q;
+        document.getElementById('feedback-display').style.display = 'none';
+        document.getElementById('next-btn').classList.add('hidden');
+        const box = document.getElementById('options-container');
+        box.innerHTML = '';
+        shuffle([...q.a]).forEach(opt => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            div.innerText = opt;
+            div.onclick = () => handleAns(opt, div);
+            box.appendChild(div);
+        });
+        startTimer();
+    }
+
+    function handleAns(sel, el) {
+        clearInterval(timer);
+        document.getElementById('timer-box').classList.remove('timer-pulse');
+        const q = activeQs[currentIdx];
+        const opts = document.querySelectorAll('.option');
+        opts.forEach(o => o.onclick = null);
+        let isCorrect = (sel === q.c);
+        if (isCorrect) { if(el) el.classList.add('correct-opt'); score++; }
+        else { if(el) el.classList.add('wrong-opt'); opts.forEach(o => { if(o.innerText === q.c) o.classList.add('correct-opt'); }); }
+        
+        const fb = document.getElementById('feedback-display');
+        fb.style.display = 'block';
+        fb.innerHTML = `<strong>💡 التحليل المنطقي:</strong> ${q.r}<br><br><small>✨ أ / عبد العزيز الفيفي - ثانوية الأمير عبدالمجيد 🎓</small>`;
+        
+        document.getElementById('next-btn').classList.remove('hidden');
+        logs.push({ q: q.q, user: sel || "انتهى الوقت ⏰", correct: q.c, r: q.r });
+    }
+
+    function loadNextQuestion() { currentIdx++; loadQuestion(); }
+
+    function endQuiz() {
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        document.getElementById('score-display').innerText = `${score} / ${activeQs.length}`;
+        document.getElementById('final-student-name').innerText = `الطالب: ${sName}`;
+        const tbody = document.getElementById('summary-body');
+        logs.forEach(l => {
+            tbody.innerHTML += `<tr><td>${l.q}</td><td style="color:${l.user === l.correct ? 'green':'red'}">${l.user}</td><td style="color:green; font-weight:bold">${l.correct}</td><td style="text-align:right">${l.r}</td></tr>`;
+        });
+    }
+</script>
+</body>
+</html>
